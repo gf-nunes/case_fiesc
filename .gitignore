@@ -3,4 +3,5 @@ __pycache__/
 *.pyc
 .DS_Store
 temp_*
-data/processed/manuals/*.txt
+data/processed/manuals/*.txt*.sqlite3
+data/processed/chroma/
