@@ -18,12 +18,12 @@ class PrescriptiveRAG:
             persist_directory=self.persist_directory
         )
         self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=800,
+            chunk_size=500,
             chunk_overlap=100
         )
 
     def ingest_document(self, file_path: str, fault_type: str):
-        clean_fault_type = str(fault_type).strip()
+        clean_fault_type = str(fault_type).strip().lower()
         loader = PyPDFLoader(file_path)
         documents = loader.load()
         chunks = self.text_splitter.split_documents(documents)
@@ -34,12 +34,12 @@ class PrescriptiveRAG:
         self.vector_store.add_documents(chunks)
 
     def has_document(self, fault_type: str) -> bool:
-        clean_fault_type = str(fault_type).strip()
+        clean_fault_type = str(fault_type).strip().lower()
         results = self.vector_store.get(where={"fault_type": clean_fault_type})
-        return len(results["ids"]) > 0
+        return len(results.get("ids", [])) > 0
 
     def get_instructions(self, fault_name: str, llm_client) -> str:
-        clean_fault_name = str(fault_name).strip()
+        clean_fault_name = str(fault_name).strip().lower()
 
         if not self.has_document(clean_fault_name):
             return f"Ainda não existe documentação para o defeito '{clean_fault_name}'. Sugere-se ao usuário registrar um novo documento para este defeito."
@@ -51,7 +51,11 @@ class PrescriptiveRAG:
         )
 
         contexto = "\n\n".join([doc.page_content for doc in resultados])
-        prompt = f"Baseado no trecho de manual técnico a seguir, liste o passo a passo para resolver o defeito '{clean_fault_name}'.\n\nManual:\n{contexto}"
+        prompt = (
+            f"Você é um especialista em manutenção industrial.\n"
+            f"Baseado exclusivamente no manual técnico a seguir, apresente o passo a passo para corrigir o defeito '{clean_fault_name}'.\n\n"
+            f"Manual:\n{contexto}"
+        )
 
         resposta_ia = llm_client.invoke(prompt)
         return resposta_ia.content
